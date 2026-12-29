@@ -257,17 +257,28 @@ def plot_bicriterion(opt_rows: list[dict], grid_rows: list[dict], waste_types: l
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     gamma_markers = {0.1: ("o", r"$\gamma=0.1$"), 0.5: ("s", r"$\gamma=0.5$"), 0.9: ("D", r"$\gamma=0.9$")}
 
-    # --- Grafico 1: Aggregato totale (somma sui 5 rifiuti) ---
+    # --- Grafico 1: Aggregato totale (somma sui 5 rifiuti lungo la frontiera X*(gamma)) ---
     fig, ax = plt.subplots(figsize=(8.2, 5.6))
+    gamma_grid = sorted({i / 500.0 for i in range(1, 500)} | {0.1, 0.5, 0.9})
     for algo, color in [("Greedy", COLOR_GREEDY), ("Clarke-Wright", COLOR_CW)]:
-        # Curva parametrica su X_r uniforme (per riferimento della frontiera)
         xs_curve, ys_curve = [], []
-        for x_val in X_VALUES:
-            sub_x = [r for r in grid_rows if r["algoritmo"] == algo and abs(r["X_r"] - x_val) < 1e-9]
-            xs_curve.append(sum(r["F_costi"] for r in sub_x))
-            ys_curve.append(sum(r["F_insoddis"] for r in sub_x))
-        ax.plot(xs_curve, ys_curve, "--", color=color, alpha=0.45, linewidth=1.3, label=f"{algo} (griglia $X_r$)")
-        ax.scatter(xs_curve, ys_curve, color=color, alpha=0.35, s=22)
+        seen_pts = set()
+        for g_val in gamma_grid:
+            fc_sum, fi_sum = 0.0, 0.0
+            for w in waste_types:
+                cands = [r for r in grid_rows if r["algoritmo"] == algo and r["rifiuto"] == w]
+                best = min(
+                    cands,
+                    key=lambda x: g_val * x["k_scala"] * x["F_insoddis"] + (1.0 - g_val) * x["F_costi"],
+                )
+                fc_sum += best["F_costi"]
+                fi_sum += best["F_insoddis"]
+            pt_key = (round(fc_sum, 2), round(fi_sum, 2))
+            if pt_key not in seen_pts:
+                seen_pts.add(pt_key)
+                xs_curve.append(fc_sum)
+                ys_curve.append(fi_sum)
+        ax.plot(xs_curve, ys_curve, "--o", color=color, alpha=0.55, markersize=3.8, linewidth=1.4, label=f"{algo} (frontiera $\\mathbf{{X}}^*(\\gamma)$)")
 
         # Soluzioni ottime scelte alle 3 politiche gamma
         for gamma, (marker, glabel) in gamma_markers.items():

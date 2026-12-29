@@ -140,6 +140,8 @@ def fattore_riempimento(X_r: float) -> float:
     - X_r = 2.0 -> 0.721 (72.1%)
     - X_r = 3.0 -> 0.637 (63.7%)
     - X_r = 4.0 -> 0.574 (57.4%)
+    - X_r = 5.0 -> 0.524 (52.4%)
+    - X_r = 6.0 -> 0.482 (48.2%)
     """
     if X_r <= 0:
         raise ValueError(f"X_r deve essere > 0, ricevuto {X_r}")
